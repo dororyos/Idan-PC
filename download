@@ -1,0 +1,59 @@
+# my365.co.il - Apache config for a static site + one PHP form
+# Upload alongside index.html. Back up the existing .htaccess first.
+
+RewriteEngine On
+
+# --- 1. Force HTTPS (site currently answers 200 on plain http) -----------------
+RewriteCond %{HTTPS} !=on
+RewriteRule ^(.*)$ https://my365.co.il/$1 [R=301,L]
+
+# --- 2. One canonical host: www -> non-www ------------------------------------
+RewriteCond %{HTTP_HOST} ^www\.my365\.co\.il$ [NC]
+RewriteRule ^(.*)$ https://my365.co.il/$1 [R=301,L]
+
+# --- 3. Friendly 404 ----------------------------------------------------------
+ErrorDocument 404 /404.html
+
+# --- 4. Security headers ------------------------------------------------------
+<IfModule mod_headers.c>
+  # Only after HTTPS is confirmed working for every page:
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+
+  # Content-Security-Policy: enable and test in Report-Only first.
+  # The JSON-LD block is an inline <script>, so it needs its hash (or 'unsafe-inline').
+  # Header set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
+</IfModule>
+
+# --- 5. Compression (currently nothing is compressed) -------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# --- 6. Caching ---------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+# NOTE: CSS/JS are cached for a month without a version hash. When you change
+# styles.css or script.js, also bump the ?v= number in index.html.
+
+# --- 7. Do not serve the leads file even if it ends up in the web root --------
+<FilesMatch "^leads\.csv$">
+  Require all denied
+</FilesMatch>

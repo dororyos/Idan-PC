@@ -221,60 +221,25 @@ whatsappLinks.forEach((link) => {
   link.href = url.toString();
 });
 
-function redirectToThankYou(source, action = "whatsapp") {
-  const thankYouUrl = new URL(THANK_YOU_PAGE, window.location.href);
-  thankYouUrl.searchParams.set("source", source);
-  thankYouUrl.searchParams.set("action", action);
-  window.location.href = thankYouUrl.toString();
-}
-
-function pushLeadEvent(source, action, details = {}) {
+function pushLeadEvent(source, action, destination = "whatsapp") {
   window.dataLayer.push({
     event: "lead",
     lead_source: source,
     lead_action: action,
-    lead_destination: "whatsapp",
-    ...details
+    lead_destination: destination
   });
 }
 
-function openEmailCopy(subject, body) {
-  const emailUrl = new URL(`mailto:${BUSINESS_EMAIL}`);
-  emailUrl.searchParams.set("subject", subject);
-  emailUrl.searchParams.set("body", body);
-  window.open(emailUrl.toString(), "_blank", "noopener");
+function redirectToThankYou(source) {
+  const thankYouUrl = new URL(THANK_YOU_PAGE, window.location.href);
+  thankYouUrl.searchParams.set("source", source);
+  window.location.href = thankYouUrl.toString();
 }
 
-function openWhatsappLead(message, source) {
-  pushLeadEvent(source, "whatsapp_click", {
-    has_custom_message: message.trim() !== "שלום, אשמח לקבל פרטים על שירותי עידן המחשבים."
-  });
-  const whatsappUrl = new URL(`https://wa.me/${BUSINESS_PHONE}`);
-  whatsappUrl.searchParams.set("text", message);
-  window.open(whatsappUrl.toString(), "_blank", "noopener");
-  openEmailCopy(
-    `עותק פנייה בווטסאפ - ${source}`,
-    [
-      "נוצרה פנייה דרך ווטסאפ באתר עידן המחשבים.",
-      "",
-      `מקור הפנייה: ${source}`,
-      `תאריך ושעה: ${new Date().toLocaleString("he-IL")}`,
-      "",
-      "תוכן ההודעה:",
-      message
-    ].join("\n")
-  );
-  window.setTimeout(() => {
-    redirectToThankYou(source, "whatsapp");
-  }, 220);
-}
-
+// WhatsApp stays a plain link: no popup window, no mailto copy, no forced redirect.
 whatsappLinks.forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    const source = link.dataset.leadSource || "whatsapp-link";
-    const message = link.dataset.whatsappText?.trim() || "שלום, אשמח לקבל פרטים על שירותי עידן המחשבים.";
-    openWhatsappLead(message, source);
+  link.addEventListener("click", () => {
+    pushLeadEvent(link.dataset.leadSource || "whatsapp-link", "whatsapp_click");
   });
 });
 
@@ -345,51 +310,63 @@ function setFeedback(message, isError = false) {
   formFeedback.classList.toggle("is-error", isError);
 }
 
-function buildWhatsappBody({ name, email, phone, message }) {
-  const intro = message || "שלום, אשמח לקבל פרטים על שירותי עידן המחשבים.";
-
-  return [
-    intro,
-    `שם: ${name}`,
-    `מייל: ${email}`,
-    `טלפון: ${phone}`,
-    `פירוט: ${message || "לא נכתבה הודעה נוספת."}`
-  ].join("\n\n");
-}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 if (contactForm) {
-  contactForm.querySelectorAll("[aria-required='true']").forEach((field) => {
-    field.addEventListener("input", () => {
-      field.setAttribute("aria-invalid", String(!field.value.trim()));
+  const consentField = contactForm.elements.namedItem("consent");
+  const submitButton = contactForm.querySelector('button[type="submit"]');
+  const requiredNames = ["name", "email", "phone"];
+
+  const field = (name) => contactForm.elements.namedItem(name);
+  const markValidity = (el, isValid) => {
+    if (el instanceof HTMLElement) {
+      el.setAttribute("aria-invalid", String(!isValid));
+    }
+  };
+
+  requiredNames.forEach((name) => {
+    const el = field(name);
+    el?.addEventListener("input", () => {
+      markValidity(el, name === "email" ? EMAIL_RE.test(el.value.trim()) : Boolean(el.value.trim()));
     });
   });
 
-  contactForm.addEventListener("submit", (event) => {
+  consentField?.addEventListener("change", () => markValidity(consentField, consentField.checked));
+
+  contactForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     setFeedback("");
 
-    const formData = new FormData(contactForm);
-    const name = String(formData.get("name") || "").trim();
-    const email = String(formData.get("email") || "").trim();
-    const phone = String(formData.get("phone") || "").trim();
-    const message = String(formData.get("message") || "").trim();
-    const requiredFields = [
-      contactForm.elements.namedItem("name"),
-      contactForm.elements.namedItem("email"),
-      contactForm.elements.namedItem("phone")
-    ].filter((field) => field instanceof HTMLElement);
+    const data = new FormData(contactForm);
+    const name = String(data.get("name") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const phone = String(data.get("phone") || "").trim();
+    const emailOk = EMAIL_RE.test(email);
+    const consentOk = !consentField || consentField.checked;
 
-    requiredFields.forEach((field) => {
-      field.setAttribute("aria-invalid", String(!field.value.trim()));
-    });
+    requiredNames.forEach((n) => markValidity(field(n), Boolean(String(data.get(n) || "").trim())));
+    markValidity(field("email"), emailOk);
+    markValidity(consentField, consentOk);
 
-    if (!name || !email || !phone) {
-      setFeedback("נא למלא שם, מייל וטלפון כדי שנוכל לחזור אליכם.", true);
-      requiredFields.find((field) => field.getAttribute("aria-invalid") === "true")?.focus();
+    let problem = "";
+
+    if (!name || !phone) {
+      problem = "נא למלא שם וטלפון כדי שנוכל לחזור אליכם.";
+    } else if (!emailOk) {
+      problem = "נא למלא כתובת מייל תקינה.";
+    } else if (!consentOk) {
+      problem = "כדי לשלוח את הפנייה צריך לאשר את שמירת הפרטים.";
+    }
+
+    if (problem) {
+      setFeedback(problem, true);
+      const invalid = contactForm.querySelector('[aria-invalid="true"]');
+      if (invalid instanceof HTMLElement) {
+        invalid.focus();
+      }
       return;
     }
 
-    const submitButton = contactForm.querySelector('button[type="submit"]');
     const originalLabel = submitButton?.textContent || "";
 
     if (submitButton) {
@@ -398,18 +375,25 @@ if (contactForm) {
     }
 
     try {
-      pushLeadEvent("contact-form", "form_submit", {
-        has_message: Boolean(message),
-        form_name: name,
-        form_email: email,
-        form_phone: phone
+      const response = await fetch(contactForm.action, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json", "X-Requested-With": "fetch" }
       });
-      openWhatsappLead(buildWhatsappBody({ name, email, phone, message }), "contact-form");
-      contactForm.reset();
-      setFeedback("נפתח חלון ווטסאפ עם כל פרטי הפנייה, ומיד תעברו לעמוד תודה.");
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || result.ok !== true) {
+        throw new Error(result.error || "send_failed");
+      }
+
+      pushLeadEvent("contact-form", "form_submit", "email");
+      redirectToThankYou("contact-form");
     } catch (_error) {
-      setFeedback("לא הצלחנו לשלוח כרגע. אפשר לפנות ישירות בווטסאפ או בטלפון.", true);
-    } finally {
+      setFeedback(
+        "לא הצלחנו לשלוח את הטופס כרגע. אפשר להתקשר ל-054-4411665 או לשלוח לנו ווטסאפ ונחזור אליכם מיד.",
+        true
+      );
+
       if (submitButton) {
         submitButton.disabled = false;
         submitButton.textContent = originalLabel;
