@@ -1896,3 +1896,177 @@ body.menu-open .floating-whatsapp {
   max-width: 16ch;
   line-height: 1.12;
 }
+
+/* Service pages and process section */
+.service-more {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 10px;
+  color: var(--brand-deep);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.process-section,
+.detail-content {
+  margin-top: 76px;
+}
+
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.process-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+}
+
+.process-card > span {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--brand-deep);
+  font-weight: 800;
+}
+
+.process-card h3,
+.service-paths h3 {
+  margin: 0 0 8px;
+  color: var(--brand-deep);
+  font-family: "Heebo", sans-serif;
+}
+
+.process-card p,
+.service-paths p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.service-paths {
+  margin-top: 34px;
+  padding: 26px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.service-path-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.service-path-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+.footer-service-links {
+  justify-content: center;
+}
+
+.service-area-note {
+  margin-top: 20px;
+  color: var(--brand-deep);
+  font-weight: 800;
+}
+
+.service-page-header {
+  position: relative;
+  top: 0;
+}
+
+.service-page-hero {
+  margin-top: 32px;
+}
+
+.service-page-hero h1 {
+  max-width: 18ch;
+  font-size: clamp(2.5rem, 5vw, 4.1rem);
+  line-height: 1.1;
+}
+
+.service-page .site-footer > a {
+  color: var(--brand-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.service-faq {
+  margin-top: 42px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+}
+
+.service-faq h2 {
+  margin: 0 0 14px;
+  color: var(--brand-deep);
+  font-family: "Heebo", sans-serif;
+  font-size: 1.5rem;
+}
+
+.service-faq details {
+  margin: 10px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-strong);
+}
+
+.service-faq summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.service-faq details p {
+  margin: 8px 0 4px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+@media (max-width: 1080px) {
+  .process-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .process-grid { grid-template-columns: 1fr; }
+  .process-section, .detail-content { margin-top: 48px; }
+  .service-page-header { border-radius: 24px; }
+  .service-page-header .service-page-nav {
+    order: 3;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .service-page-nav a { min-height: 40px; padding: 8px 10px; }
+  .service-page-header .header-phone { display: none; }
+  .service-paths { padding: 18px; }
+}
+
